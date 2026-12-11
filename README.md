@@ -43,6 +43,9 @@ give way first when the phone heats up.
 | Motion | Uses the phone's motion sensors to tell if the user is walking or standing still | Planned for the prototype round |
 | Think | Describes the scene out loud when the user asks, using an on-device model | Planned for the prototype round |
 
+In the code: Camera is `CaptureChiplet` + `PreprocessChiplet`, Vision is `InferenceChiplet`,
+Voice is `NarratorChiplet`, Screen is `DisplayChiplet`.
+
 ## How the Weaver decides
 
 Every second it looks at:
@@ -84,15 +87,27 @@ LOOM Sight is meant to help alongside a white cane, not to replace it.
 
 ## Results so far (iQOO 15)
 
-| Test | Result |
-|---|---|
-| 15 minutes unplugged, LOOM in control | Phone heat level settled at 0.84 |
-| Same app, everything at full settings | Reached 0.98 (around 1.0 is where Android starts slowing the phone) |
-| Battery draw at full settings | 1,056 mA |
-| Battery draw at LOOM's lowest settings | 570 mA |
-| Small model on GPU vs CPU | About 24 ms vs 81 ms per frame, so we keep it on the GPU |
+Two 15-minute runs, phone unplugged, same room, same scene, no extra load.
 
-The heat numbers are Android's own heat scale, not degrees Celsius.
+| | Same app at full settings | LOOM in control |
+|---|---|---|
+| Battery draw (median) | 1,048 mA | 586 mA (44% less) |
+| Heat, start → end | 0.61 → 0.98, rising the whole time | 0.84 → 0.85, flat |
+| Android thermal warning | Reached MODERATE | Never above LIGHT |
+| Speed | 18.7 → 12 fps (Android slowed the phone) | Steady 10 fps |
+| Detection confidence (average) | 0.55 | 0.53 |
+
+What this does and doesn't show:
+
+- The two runs started at different heat. LOOM's run started already warm, so it went
+  straight to its lowest settings and stayed there. We still need a run where both start
+  cool. We will do that on the iQOO 16.
+- LOOM held 10 fps, below its 15 fps goal, because the phone was too warm for more.
+  It chose to stay cool rather than fast.
+- The small model takes about 24 ms per frame on the GPU and 81 ms on the CPU, so LOOM
+  never moves it to the CPU to save heat.
+- Heat numbers are Android's own scale (around 1.0 is where it starts slowing the phone),
+  not degrees Celsius.
 
 ## Plan for the prototype round (iQOO 16)
 
@@ -182,7 +197,7 @@ raise settings past it. Its normal rules still apply. More detail is in [`quantu
 | `app/.../telemetry/` | Phone readings, per-frame CSV logs, live events |
 | `quantum/` | Heat and battery model, planning table |
 | `tools/` | Laptop dashboard and analysis scripts |
-| `docs/` | Pitch deck, judges' guide, diagrams, logo |
+| `docs/` | Architecture diagram (uses the older chiplet names) and logo |
 
 Per-frame logs are saved on the phone as CSV files. `pull_logs.bat` copies them to the laptop.
 `crash_log.bat` saves the phone's crash log if the app crashes.
